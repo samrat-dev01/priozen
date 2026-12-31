@@ -94,7 +94,7 @@ export function FilterSheet({ visible, onClose }: Props) {
     : 'rgba(47, 54, 66, 0.08)';
 
   const glassGroupStyle: ViewStyle = {
-    backgroundColor: theme.isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(255, 255, 255, 0.42)',
+    backgroundColor: theme.isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(255, 255, 255, 0.62)',
     borderTopColor: theme.glassSpecularTop,
     borderLeftColor: theme.glassSpecularSide,
     borderRightColor: theme.glassBorder,
@@ -164,7 +164,7 @@ export function FilterSheet({ visible, onClose }: Props) {
               {
                 backgroundColor: theme.isDark
                   ? 'rgba(18, 26, 46, 0.62)'
-                  : 'rgba(244, 248, 255, 0.66)',
+                  : 'rgba(218, 232, 250, 0.80)',
                 borderTopColor: theme.glassSpecularTop,
                 borderLeftColor: theme.glassSpecularSide,
                 borderRightColor: theme.glassBorder,

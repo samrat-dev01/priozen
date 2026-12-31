@@ -74,7 +74,7 @@ export function GlassSurface({
           WebkitBackdropFilter: `blur(${blurPx}px) saturate(210%)`,
           boxShadow: theme.isDark
             ? `inset 0 1px 0 rgba(255,255,255,0.22), inset 0 -1px 0 rgba(255,255,255,0.06), 0 ${variant === 'capsule' ? 14 : 8}px ${variant === 'capsule' ? 32 : 20}px rgba(0,0,0,0.42)`
-            : `inset 0 1.5px 0 rgba(255,255,255,0.88), inset 0 -1px 0 rgba(255,255,255,0.34), 0 ${variant === 'capsule' ? 12 : 6}px ${variant === 'capsule' ? 28 : 18}px rgba(20,52,108,0.12)`,
+            : `inset 0 1.5px 0 rgba(255,255,255,0.95), inset 0 -1px 0 rgba(30,56,108,0.08), 0 ${variant === 'capsule' ? 12 : 6}px ${variant === 'capsule' ? 28 : 18}px rgba(18,48,102,0.16)`,
         } as unknown as ViewStyle)
       : undefined;
 

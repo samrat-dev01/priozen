@@ -217,7 +217,9 @@ export function TaskEditorModal() {
             right: 0,
             bottom: 0,
             left: 0,
-            backgroundColor: theme.isDark ? 'rgba(4, 8, 18, 0.44)' : 'transparent',
+            backgroundColor: theme.isDark
+              ? 'rgba(4, 8, 18, 0.44)'
+              : 'rgba(186, 208, 240, 0.28)',
           }}
         />
         <KeyboardAvoidingView

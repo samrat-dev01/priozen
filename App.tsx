@@ -61,6 +61,15 @@ function PriozenShell() {
           resizeMode="cover"
           style={styles.bgFill}
         >
+          {/* Ambient optical depth orbs give Light Mode glass crisp color separation */}
+          {!theme.isDark ? (
+            <View pointerEvents="none" style={styles.lightOrbsLayer}>
+              <View style={[styles.orb, styles.orbBlue]} />
+              <View style={[styles.orb, styles.orbLavender]} />
+              <View style={[styles.orb, styles.orbCyan]} />
+            </View>
+          ) : null}
+
           <View
             pointerEvents="none"
             style={[
@@ -68,7 +77,7 @@ function PriozenShell() {
               {
                 backgroundColor: theme.isDark
                   ? 'rgba(4, 8, 18, 0.38)'
-                  : 'transparent',
+                  : 'rgba(186, 208, 240, 0.24)',
               },
             ]}
           />
@@ -143,6 +152,39 @@ const styles = StyleSheet.create({
   },
   bgFill: {
     flex: 1,
+  },
+  lightOrbsLayer: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    overflow: 'hidden',
+  },
+  orb: {
+    position: 'absolute',
+    borderRadius: 999,
+  },
+  orbBlue: {
+    width: 320,
+    height: 320,
+    top: -70,
+    left: -90,
+    backgroundColor: 'rgba(92, 160, 255, 0.34)',
+  },
+  orbLavender: {
+    width: 300,
+    height: 300,
+    top: '34%',
+    right: -110,
+    backgroundColor: 'rgba(148, 134, 245, 0.26)',
+  },
+  orbCyan: {
+    width: 320,
+    height: 320,
+    bottom: -90,
+    left: -60,
+    backgroundColor: 'rgba(94, 208, 238, 0.28)',
   },
   bgScrim: {
     position: 'absolute',
