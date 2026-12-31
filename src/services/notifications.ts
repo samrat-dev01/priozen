@@ -58,57 +58,82 @@ export function configureNotificationHandler(): void {
   });
 }
 
+const readyChannels = new Set<string>();
+
 /**
  * Register priority-based Android channels and interactive notification action buttons.
+ * Isolated per call so if Expo Go rejects custom channel fields, categories and
+ * default-channel local notifications still work reliably.
  */
 export async function setupNotificationInfrastructure(): Promise<void> {
   if (Platform.OS === 'web') return;
 
-  try {
-    if (Platform.OS === 'android') {
-      await Promise.all([
-        Notifications.setNotificationChannelAsync(ANDROID_CHANNELS.urgent, {
+  if (Platform.OS === 'android') {
+    const channelConfigs: { id: string; config: Notifications.NotificationChannelInput }[] = [
+      {
+        id: ANDROID_CHANNELS.urgent,
+        config: {
           name: 'Urgent Reminders',
           description: 'Time-critical Priozen tasks with max priority alerts',
           importance: Notifications.AndroidImportance.MAX,
-          vibrationPattern: [0, 280, 180, 280, 180, 320],
-          lightColor: '#FF3B30',
-          enableLights: true,
+          sound: 'default',
           enableVibrate: true,
           showBadge: true,
-          lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
-        }),
-        Notifications.setNotificationChannelAsync(ANDROID_CHANNELS.high, {
+        },
+      },
+      {
+        id: ANDROID_CHANNELS.high,
+        config: {
           name: 'High Priority Reminders',
-          description: 'Important task reminders that break through quietly',
+          description: 'Important task reminders',
           importance: Notifications.AndroidImportance.HIGH,
-          vibrationPattern: [0, 240, 160, 240],
-          lightColor: '#FF9500',
-          enableLights: true,
+          sound: 'default',
           enableVibrate: true,
           showBadge: true,
-          lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
-        }),
-        Notifications.setNotificationChannelAsync(ANDROID_CHANNELS.medium, {
+        },
+      },
+      {
+        id: ANDROID_CHANNELS.medium,
+        config: {
           name: 'Standard Reminders',
           description: 'Regular Priozen todo notifications',
           importance: Notifications.AndroidImportance.DEFAULT,
-          vibrationPattern: [0, 200],
-          lightColor: '#007AFF',
+          sound: 'default',
           enableVibrate: true,
           showBadge: true,
-          lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
-        }),
-        Notifications.setNotificationChannelAsync(ANDROID_CHANNELS.low, {
+        },
+      },
+      {
+        id: ANDROID_CHANNELS.low,
+        config: {
           name: 'Low Priority Reminders',
           description: 'Gentle reminders for low priority tasks',
           importance: Notifications.AndroidImportance.LOW,
           showBadge: true,
-          lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
-        }),
-      ]);
-    }
+        },
+      },
+    ];
 
+    for (const ch of channelConfigs) {
+      try {
+        await Notifications.setNotificationChannelAsync(ch.id, ch.config);
+        readyChannels.add(ch.id);
+      } catch (err) {
+        // Fallback: try minimal channel config (older/Expo Go Android builds)
+        try {
+          await Notifications.setNotificationChannelAsync(ch.id, {
+            name: ch.config.name,
+            importance: ch.config.importance,
+          });
+          readyChannels.add(ch.id);
+        } catch {
+          console.warn(`Channel "${ch.id}" unavailable; will use default channel.`, err);
+        }
+      }
+    }
+  }
+
+  try {
     await Notifications.setNotificationCategoryAsync(NOTIFICATION_CATEGORY_ID, [
       {
         identifier: NOTIFICATION_ACTIONS.MARK_DONE,
@@ -140,7 +165,7 @@ export async function setupNotificationInfrastructure(): Promise<void> {
       },
     ]);
   } catch (err) {
-    console.warn('Notification setup skipped or partially unavailable:', err);
+    console.warn('Notification category setup skipped:', err);
   }
 }
 
@@ -286,46 +311,73 @@ export async function scheduleTaskReminder(
   if (!hasPerm) return null;
 
   const preview = buildRichNotificationContent(todo, tagsById);
+  const resolvedChannel =
+    Platform.OS === 'android' && readyChannels.has(preview.channelId)
+      ? preview.channelId
+      : undefined;
+
+  const content: Notifications.NotificationContentInput = {
+    title: preview.title,
+    subtitle: preview.subtitle,
+    body: preview.body,
+    sound: soundEnabled ? 'default' : false,
+    color: preview.accentColor,
+    priority: getAndroidPriority(todo.priority),
+    categoryIdentifier: NOTIFICATION_CATEGORY_ID,
+    threadIdentifier: 'priozen_reminders',
+    autoDismiss: true,
+    data: {
+      taskId: todo.id,
+      priority: todo.priority,
+      type: 'task_reminder',
+    },
+    ...(Platform.OS === 'ios'
+      ? {
+          interruptionLevel:
+            todo.priority === 'urgent'
+              ? 'timeSensitive'
+              : todo.priority === 'high'
+                ? 'active'
+                : 'passive',
+        }
+      : {}),
+  };
 
   try {
     const id = await Notifications.scheduleNotificationAsync({
-      content: {
-        title: preview.title,
-        subtitle: preview.subtitle,
-        body: preview.body,
-        sound: soundEnabled ? 'default' : false,
-        color: preview.accentColor,
-        priority: getAndroidPriority(todo.priority),
-        categoryIdentifier: NOTIFICATION_CATEGORY_ID,
-        threadIdentifier: 'priozen_reminders',
-        autoDismiss: true,
-        sticky: todo.priority === 'urgent',
-        data: {
-          taskId: todo.id,
-          priority: todo.priority,
-          type: 'task_reminder',
-        },
-        ...(Platform.OS === 'ios'
-          ? {
-              interruptionLevel:
-                todo.priority === 'urgent'
-                  ? 'timeSensitive'
-                  : todo.priority === 'high'
-                    ? 'active'
-                    : 'passive',
-            }
-          : {}),
-      },
+      content,
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
         date: triggerDate,
-        channelId: preview.channelId,
+        ...(resolvedChannel ? { channelId: resolvedChannel } : {}),
       },
     });
     return id;
   } catch (err) {
-    console.warn('Failed to schedule task reminder:', err);
-    return null;
+    // Fallback without custom channelId/category in restricted Expo Go environments
+    try {
+      const id = await Notifications.scheduleNotificationAsync({
+        content: {
+          title: preview.title,
+          subtitle: preview.subtitle,
+          body: preview.body,
+          sound: soundEnabled ? 'default' : false,
+          data: {
+            taskId: todo.id,
+            priority: todo.priority,
+            type: 'task_reminder',
+          },
+        },
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.DATE,
+          date: triggerDate,
+        },
+      });
+      return id;
+    } catch (fallbackErr) {
+      console.warn('Failed to schedule task reminder:', err, fallbackErr);
+      return null;
+    }
   }
 }
 
@@ -350,6 +402,10 @@ export async function sendTestRichNotification(
   }
 
   const preview = buildRichNotificationContent(sampleTodo, tagsById);
+  const resolvedChannel =
+    Platform.OS === 'android' && readyChannels.has(preview.channelId)
+      ? preview.channelId
+      : undefined;
 
   try {
     await Notifications.scheduleNotificationAsync({
@@ -371,7 +427,7 @@ export async function sendTestRichNotification(
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
         seconds: Math.max(1, delaySeconds),
-        channelId: preview.channelId,
+        ...(resolvedChannel ? { channelId: resolvedChannel } : {}),
       },
     });
     return {
@@ -379,9 +435,34 @@ export async function sendTestRichNotification(
       message: `Test notification scheduled! Check your notification shade in ~${delaySeconds}s.`,
     };
   } catch (err) {
-    return {
-      ok: false,
-      message: `Could not schedule test notification: ${err instanceof Error ? err.message : 'Unknown error'}`,
-    };
+    // Fallback without custom channelId for Expo Go compatibility
+    try {
+      await Notifications.scheduleNotificationAsync({
+        content: {
+          title: preview.title,
+          subtitle: preview.subtitle,
+          body: preview.body,
+          sound: 'default',
+          data: {
+            taskId: sampleTodo.id,
+            priority: sampleTodo.priority,
+            type: 'test_reminder',
+          },
+        },
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+          seconds: Math.max(1, delaySeconds),
+        },
+      });
+      return {
+        ok: true,
+        message: `Test notification scheduled (default channel) in ~${delaySeconds}s!`,
+      };
+    } catch (fallbackErr) {
+      return {
+        ok: false,
+        message: `Could not schedule test notification: ${fallbackErr instanceof Error ? fallbackErr.message : err instanceof Error ? err.message : 'Unknown error'}`,
+      };
+    }
   }
 }
