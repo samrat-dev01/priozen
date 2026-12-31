@@ -6,6 +6,7 @@ import { TabId } from '../types/todo';
 import { useTodos } from '../context/TodoContext';
 import { GlassSurface } from './GlassSurface';
 import { FONT_FAMILY } from '../theme/typography';
+import { useResponsive } from '../utils/responsive';
 
 const TABS: {
   id: TabId;
@@ -23,10 +24,12 @@ function TabPill({
   tab,
   active,
   onPress,
+  isCompact,
 }: {
   tab: (typeof TABS)[number];
   active: boolean;
   onPress: () => void;
+  isCompact: boolean;
 }) {
   const { theme } = useTodos();
   const scale = useRef(new Animated.Value(active ? 1 : 0.96)).current;
@@ -74,14 +77,18 @@ function TabPill({
         <Animated.View style={{ transform: [{ scale: iconBounce }] }}>
           <Ionicons
             name={active ? tab.activeIcon : tab.icon}
-            size={21}
+            size={isCompact ? 19 : 21}
             color={active ? theme.primary : theme.textSecondary}
           />
         </Animated.View>
         <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
           style={[
             styles.tabLabel,
             {
+              fontSize: isCompact ? 9.5 : 10.5,
               color: active ? theme.primary : theme.textSecondary,
               fontFamily: active ? FONT_FAMILY.bold : FONT_FAMILY.medium,
             },
@@ -100,6 +107,8 @@ function TabPill({
 export function BottomTabBar() {
   const { activeTab, setActiveTab, openNewTaskEditor } = useTodos();
   const insets = useSafeAreaInsets();
+  const { isCompact } = useResponsive();
+  const fabSize = isCompact ? 52 : 60;
 
   return (
     <View
@@ -107,22 +116,26 @@ export function BottomTabBar() {
       style={[
         styles.dockWrap,
         {
-          bottom: Math.max(insets.bottom, 12),
+          left: isCompact ? 10 : 14,
+          right: isCompact ? 10 : 14,
+          gap: isCompact ? 8 : 10,
+          bottom: Math.max(insets.bottom, isCompact ? 8 : 12),
         },
       ]}
     >
       {/* Main floating frosted glass tab capsule */}
       <GlassSurface
         variant="capsule"
-        borderRadius={34}
+        borderRadius={isCompact ? 30 : 34}
         style={styles.capsuleOuter}
-        contentStyle={styles.capsuleInner}
+        contentStyle={[styles.capsuleInner, isCompact && { padding: 4 }]}
       >
         {TABS.map((tab) => (
           <TabPill
             key={tab.id}
             tab={tab}
             active={activeTab === tab.id}
+            isCompact={isCompact}
             onPress={() => setActiveTab(tab.id)}
           />
         ))}
@@ -132,7 +145,7 @@ export function BottomTabBar() {
       <Pressable
         onPress={() => openNewTaskEditor()}
         style={({ pressed }) => [
-          styles.fabPressable,
+          { width: fabSize, height: fabSize },
           { transform: [{ scale: pressed ? 0.92 : 1 }] },
         ]}
         accessibilityRole="button"
@@ -140,11 +153,11 @@ export function BottomTabBar() {
       >
         <GlassSurface
           variant="tinted"
-          borderRadius={30}
-          style={styles.fabGlass}
+          borderRadius={fabSize / 2}
+          style={{ width: fabSize, height: fabSize }}
           contentStyle={styles.fabContent}
         >
-          <Ionicons name="add" size={28} color="#FFFFFF" />
+          <Ionicons name="add" size={isCompact ? 24 : 28} color="#FFFFFF" />
         </GlassSurface>
       </Pressable>
     </View>

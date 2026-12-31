@@ -15,6 +15,7 @@ import { getTodosForDate } from '../utils/taskHelpers';
 import { TaskCard } from '../components/TaskCard';
 import { GlassSurface } from '../components/GlassSurface';
 import { FadeInItem } from '../components/Motion';
+import { useResponsive } from '../utils/responsive';
 import { FONT_FAMILY } from '../theme/typography';
 
 const EMPTY_ILLUSTRATION = require('../../assets/empty-state.jpg');
@@ -22,6 +23,7 @@ const EMPTY_ILLUSTRATION = require('../../assets/empty-state.jpg');
 export function ScheduleScreen() {
   const { theme, todos, openNewTaskEditor } = useTodos();
   const insets = useSafeAreaInsets();
+  const { gutter, isCompact, dockClearance, fs } = useResponsive();
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
 
   const days = useMemo(() => {
@@ -51,10 +53,15 @@ export function ScheduleScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
-      <View style={styles.header}>
-        <View>
-          <Text style={[styles.title, { color: theme.text }]}>Schedule</Text>
-          <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
+      <View style={[styles.header, { paddingHorizontal: gutter }]}>
+        <View style={{ flex: 1, paddingRight: 8 }}>
+          <Text
+            style={[styles.title, { color: theme.text, fontSize: fs(28, 22) }]}
+            numberOfLines={1}
+          >
+            Schedule
+          </Text>
+          <Text style={[styles.subtitle, { color: theme.textSecondary, fontSize: fs(13.5, 12) }]}>
             {selectedDate.toLocaleDateString([], { month: 'long', year: 'numeric' })}
           </Text>
         </View>
@@ -68,7 +75,7 @@ export function ScheduleScreen() {
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.dayStrip}
+        contentContainerStyle={[styles.dayStrip, { paddingHorizontal: gutter }]}
         style={styles.stripScroll}
       >
         {days.map((day) => {
@@ -80,11 +87,11 @@ export function ScheduleScreen() {
             <Pressable key={getDayKey(day)} onPress={() => setSelectedDate(day)}>
               <GlassSurface
                 variant={active ? 'tinted' : 'regular'}
-                borderRadius={20}
+                borderRadius={isCompact ? 16 : 20}
                 accentBorderColor={
                   active ? 'rgba(255,255,255,0.62)' : isTodayDate ? `${theme.primary}88` : undefined
                 }
-                style={styles.dayGlass}
+                style={[styles.dayGlass, isCompact && { width: 50, height: 70 }]}
                 contentStyle={styles.dayCardInner}
               >
                 <Text
@@ -132,9 +139,9 @@ export function ScheduleScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
-          paddingHorizontal: 16,
+          paddingHorizontal: gutter,
           paddingTop: 10,
-          paddingBottom: Math.max(insets.bottom, 12) + 104,
+          paddingBottom: Math.max(insets.bottom, 12) + dockClearance,
         }}
       >
         <View style={styles.selectedHeader}>

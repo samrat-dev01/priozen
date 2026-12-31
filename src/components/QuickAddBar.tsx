@@ -4,12 +4,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { Priority } from '../types/todo';
 import { useTodos } from '../context/TodoContext';
 import { GlassSurface } from './GlassSurface';
+import { useResponsive } from '../utils/responsive';
 import { FONT_FAMILY } from '../theme/typography';
 
 const PRIORITY_CYCLE: Priority[] = ['low', 'medium', 'high', 'urgent'];
 
 export function QuickAddBar() {
   const { theme, quickAddTodo, openNewTaskEditor } = useTodos();
+  const { gutter, isCompact } = useResponsive();
   const [text, setText] = useState('');
   const [priority, setPriority] = useState<Priority>('medium');
   const [focused, setFocused] = useState(false);
@@ -28,7 +30,7 @@ export function QuickAddBar() {
   };
 
   return (
-    <View style={styles.outer}>
+    <View style={[styles.outer, { paddingHorizontal: gutter }]}>
       <GlassSurface
         variant={focused ? 'strong' : 'regular'}
         borderRadius={26}
@@ -64,7 +66,7 @@ export function QuickAddBar() {
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           onSubmitEditing={handleSubmit}
-          placeholder="New reminder or task..."
+          placeholder={isCompact ? 'Quick add a task...' : 'New reminder or task...'}
           placeholderTextColor={theme.textMuted}
           style={[
             styles.input,

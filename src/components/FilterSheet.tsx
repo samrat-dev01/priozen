@@ -23,6 +23,7 @@ import {
 import { useTodos } from '../context/TodoContext';
 import { filterTodos, getActiveFilterCount } from '../utils/taskHelpers';
 import { GlassToggle } from './GlassToggle';
+import { useResponsive } from '../utils/responsive';
 import { FONT_FAMILY } from '../theme/typography';
 
 interface Props {
@@ -57,6 +58,7 @@ const PRIORITIES: Priority[] = ['urgent', 'high', 'medium', 'low'];
 export function FilterSheet({ visible, onClose }: Props) {
   const { theme, todos, tags, tagsById, filters, setFilters, resetFilters } = useTodos();
   const insets = useSafeAreaInsets();
+  const { gutter, isShort } = useResponsive();
   const backdropOpacity = useRef(new Animated.Value(0)).current;
   const sheetY = useRef(new Animated.Value(48)).current;
   const useNative = Platform.OS !== 'web';
@@ -162,6 +164,8 @@ export function FilterSheet({ visible, onClose }: Props) {
               styles.sheet,
               webSheetStyle,
               {
+                maxHeight: isShort ? '92%' : '88%',
+                paddingHorizontal: gutter,
                 backgroundColor: theme.isDark
                   ? 'rgba(18, 26, 46, 0.62)'
                   : 'rgba(218, 232, 250, 0.80)',

@@ -4,11 +4,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTodos } from '../context/TodoContext';
 import { GlassSurface } from './GlassSurface';
+import { useResponsive } from '../utils/responsive';
 import { FONT_FAMILY } from '../theme/typography';
 
 export function UndoToast() {
   const { toast, dismissToast, theme } = useTodos();
   const insets = useSafeAreaInsets();
+  const { gutter, isCompact } = useResponsive();
   const translateY = useRef(new Animated.Value(24)).current;
   const opacity = useRef(new Animated.Value(0)).current;
   const scale = useRef(new Animated.Value(0.95)).current;
@@ -50,7 +52,9 @@ export function UndoToast() {
       style={[
         styles.wrap,
         {
-          bottom: Math.max(insets.bottom, 12) + 74,
+          left: gutter,
+          right: gutter,
+          bottom: Math.max(insets.bottom, isCompact ? 8 : 12) + (isCompact ? 64 : 74),
           opacity,
           transform: [{ translateY }, { scale }],
         },

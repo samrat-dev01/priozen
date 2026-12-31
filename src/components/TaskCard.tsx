@@ -11,6 +11,7 @@ import { formatRelativeDateTime, formatTimeUntil, isOverdue } from '../utils/dat
 import { animateNextLayout } from '../utils/motion';
 import { GlassSurface } from './GlassSurface';
 import { AnimatedProgressBar } from './Motion';
+import { useResponsive } from '../utils/responsive';
 import { FONT_FAMILY } from '../theme/typography';
 
 interface Props {
@@ -31,6 +32,7 @@ export function TaskCard({ todo }: Props) {
   } = useTodos();
 
   const [expanded, setExpanded] = useState(false);
+  const { isCompact: isNarrowScreen } = useResponsive();
 
   const pColors = theme.priority[todo.priority];
   const pMeta = PRIORITY_META[todo.priority];
@@ -167,7 +169,11 @@ export function TaskCard({ todo }: Props) {
 
         <Pressable
           onPress={() => openEditTaskEditor(todo.id)}
-          style={({ pressed }) => [styles.inner, { opacity: pressed ? 0.88 : 1 }]}
+          style={({ pressed }) => [
+            styles.inner,
+            isNarrowScreen && { paddingHorizontal: 11, paddingTop: 11, paddingBottom: 8 },
+            { opacity: pressed ? 0.88 : 1 },
+          ]}
         >
           <View style={styles.topRow}>
             {/* iOS circular checkbox */}
@@ -444,7 +450,9 @@ const styles = StyleSheet.create({
   compactRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
+    gap: 6,
+    flexShrink: 0,
+    maxWidth: '42%',
   },
   compactDateWrap: {
     flexDirection: 'row',
@@ -572,6 +580,7 @@ const styles = StyleSheet.create({
   },
   quickActionsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     gap: 6,
     marginTop: 4,

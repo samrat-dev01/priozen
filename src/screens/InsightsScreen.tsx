@@ -15,6 +15,7 @@ import { computeTaskStats } from '../utils/taskHelpers';
 import { formatRelativeDateTime, formatTimeUntil } from '../utils/date';
 import { GlassSurface } from '../components/GlassSurface';
 import { AnimatedProgressBar, FadeInItem } from '../components/Motion';
+import { useResponsive } from '../utils/responsive';
 import { FONT_FAMILY } from '../theme/typography';
 
 const HERO_BANNER = require('../../assets/hero-banner.jpg');
@@ -31,6 +32,7 @@ export function InsightsScreen() {
     toggleTodoComplete,
   } = useTodos();
   const insets = useSafeAreaInsets();
+  const { gutter, cardPad, isCompact, dockClearance, fs } = useResponsive();
 
   const stats = useMemo(() => computeTaskStats(todos), [todos]);
 
@@ -63,12 +65,15 @@ export function InsightsScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: Math.max(insets.bottom, 12) + 104 },
+          {
+            paddingHorizontal: gutter,
+            paddingBottom: Math.max(insets.bottom, 12) + dockClearance,
+          },
         ]}
       >
         <View style={styles.header}>
-          <Text style={[styles.title, { color: theme.text }]}>Insights</Text>
-          <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
+          <Text style={[styles.title, { color: theme.text, fontSize: fs(28, 22) }]}>Insights</Text>
+          <Text style={[styles.subtitle, { color: theme.textSecondary, fontSize: fs(13.5, 12) }]}>
             Focus metrics & upcoming reminder queue
           </Text>
         </View>
@@ -78,41 +83,69 @@ export function InsightsScreen() {
           source={HERO_BANNER}
           resizeMode="cover"
           imageStyle={styles.heroCardImg}
-          style={[styles.heroCard, { shadowColor: theme.glassShadow }]}
+          style={[
+            styles.heroCard,
+            isCompact && { padding: 16 },
+            { shadowColor: theme.glassShadow },
+          ]}
         >
           <View style={styles.heroScrim} />
-          <View style={{ flex: 1, gap: 4 }}>
+          <View style={{ flex: 1, gap: 4, paddingRight: 8 }}>
             <Text style={styles.heroLabel}>OVERALL COMPLETION</Text>
-            <Text style={styles.heroValue}>{stats.completionRate}%</Text>
-            <Text style={styles.heroSub}>
+            <Text style={[styles.heroValue, { fontSize: fs(40, 32) }]}>
+              {stats.completionRate}%
+            </Text>
+            <Text style={[styles.heroSub, { fontSize: fs(13, 11.5) }]}>
               {stats.completed} of {stats.total} completed · {stats.completedToday} today
             </Text>
           </View>
-          <View style={styles.heroIconWrap}>
-            <Ionicons name="trophy-outline" size={28} color="#FFFFFF" />
+          <View style={[styles.heroIconWrap, isCompact && { width: 46, height: 46, borderRadius: 15 }]}>
+            <Ionicons name="trophy-outline" size={isCompact ? 22 : 28} color="#FFFFFF" />
           </View>
         </ImageBackground>
 
         {/* Glass KPI Row */}
-        <View style={styles.kpiRow}>
-          <GlassSurface variant="regular" borderRadius={22} style={{ flex: 1 }} contentStyle={styles.kpiInner}>
-            <Text style={[styles.kpiVal, { color: theme.text }]}>{stats.active}</Text>
-            <Text style={[styles.kpiLabel, { color: theme.textSecondary }]}>Active</Text>
+        <View style={[styles.kpiRow, isCompact && { gap: 7 }]}>
+          <GlassSurface variant="regular" borderRadius={20} style={{ flex: 1 }} contentStyle={styles.kpiInner}>
+            <Text style={[styles.kpiVal, { color: theme.text, fontSize: fs(22, 18) }]}>{stats.active}</Text>
+            <Text
+              style={[styles.kpiLabel, { color: theme.textSecondary, fontSize: fs(11.5, 10) }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
+              Active
+            </Text>
           </GlassSurface>
-          <GlassSurface variant="regular" borderRadius={22} style={{ flex: 1 }} contentStyle={styles.kpiInner}>
-            <Text style={[styles.kpiVal, { color: theme.danger }]}>{stats.overdue}</Text>
-            <Text style={[styles.kpiLabel, { color: theme.textSecondary }]}>Overdue</Text>
+          <GlassSurface variant="regular" borderRadius={20} style={{ flex: 1 }} contentStyle={styles.kpiInner}>
+            <Text style={[styles.kpiVal, { color: theme.danger, fontSize: fs(22, 18) }]}>{stats.overdue}</Text>
+            <Text
+              style={[styles.kpiLabel, { color: theme.textSecondary, fontSize: fs(11.5, 10) }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
+              Overdue
+            </Text>
           </GlassSurface>
-          <GlassSurface variant="regular" borderRadius={22} style={{ flex: 1 }} contentStyle={styles.kpiInner}>
-            <Text style={[styles.kpiVal, { color: theme.primary }]}>
+          <GlassSurface variant="regular" borderRadius={20} style={{ flex: 1 }} contentStyle={styles.kpiInner}>
+            <Text style={[styles.kpiVal, { color: theme.primary, fontSize: fs(22, 18) }]}>
               {stats.withUpcomingReminder}
             </Text>
-            <Text style={[styles.kpiLabel, { color: theme.textSecondary }]}>Scheduled</Text>
+            <Text
+              style={[styles.kpiLabel, { color: theme.textSecondary, fontSize: fs(11.5, 10) }]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
+              Scheduled
+            </Text>
           </GlassSurface>
         </View>
 
         {/* Priority distribution */}
-        <GlassSurface variant="regular" borderRadius={24} contentStyle={styles.cardInner}>
+        <GlassSurface
+          variant="regular"
+          borderRadius={24}
+          contentStyle={[styles.cardInner, { padding: cardPad }]}
+        >
           <Text style={[styles.cardTitle, { color: theme.text }]}>Active by Priority</Text>
           <View style={styles.barsWrap}>
             {PRIORITIES.map((priority, idx) => {
@@ -121,13 +154,16 @@ export function InsightsScreen() {
               const pColor = theme.priority[priority];
               return (
                 <FadeInItem key={priority} index={idx} style={styles.barRow}>
-                  <View style={styles.barLabelCol}>
+                  <View style={[styles.barLabelCol, isCompact && { width: 68 }]}>
                     <Ionicons
                       name={PRIORITY_META[priority].icon as keyof typeof Ionicons.glyphMap}
-                      size={15}
+                      size={14}
                       color={pColor.main}
                     />
-                    <Text style={[styles.barLabel, { color: theme.textSecondary }]}>
+                    <Text
+                      style={[styles.barLabel, { color: theme.textSecondary, fontSize: fs(13, 11.5) }]}
+                      numberOfLines={1}
+                    >
                       {PRIORITY_META[priority].label}
                     </Text>
                   </View>

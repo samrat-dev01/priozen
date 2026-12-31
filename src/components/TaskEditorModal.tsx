@@ -31,6 +31,7 @@ import { DateTimeField } from './DateTimeField';
 import { NotificationPreview } from './NotificationPreview';
 import { GlassSurface } from './GlassSurface';
 import { GlassInput } from './GlassInput';
+import { useResponsive } from '../utils/responsive';
 import { FONT_FAMILY } from '../theme/typography';
 
 const APP_BG_LIGHT = require('../../assets/app-bg-light.jpg');
@@ -57,6 +58,7 @@ export function TaskEditorModal() {
     addTag,
   } = useTodos();
   const insets = useSafeAreaInsets();
+  const { gutter, isCompact } = useResponsive();
 
   const existingTodo = editingTodoId ? todos.find((t) => t.id === editingTodoId) ?? null : null;
 
@@ -241,7 +243,7 @@ export function TaskEditorModal() {
           <Pressable onPress={closeEditor} hitSlop={8}>
             <Text style={[styles.cancelText, { color: theme.textSecondary }]}>Cancel</Text>
           </Pressable>
-          <Text style={[styles.headerTitle, { color: theme.text }]}>
+          <Text style={[styles.headerTitle, { color: theme.text }]} numberOfLines={1}>
             {existingTodo ? 'Edit Task' : 'New Task'}
           </Text>
           <View style={styles.headerRight}>
@@ -273,7 +275,10 @@ export function TaskEditorModal() {
         </View>
 
         <ScrollView
-          contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 36 }]}
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingHorizontal: gutter, paddingBottom: insets.bottom + 36 },
+          ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
@@ -315,7 +320,7 @@ export function TaskEditorModal() {
           {/* Priority selector */}
           <GlassSurface variant="regular" borderRadius={22} contentStyle={styles.card}>
             <Text style={[styles.sectionLabel, { color: theme.textSecondary }]}>Priority</Text>
-            <View style={styles.priorityGrid}>
+            <View style={[styles.priorityGrid, isCompact && { flexWrap: 'wrap' }]}>
               {PRIORITIES.map((p) => {
                 const active = priority === p;
                 const pColor = theme.priority[p];
@@ -325,6 +330,7 @@ export function TaskEditorModal() {
                     onPress={() => setPriority(p)}
                     style={[
                       styles.priorityBtn,
+                      isCompact && { minWidth: '46%', flexBasis: '46%' },
                       {
                         backgroundColor: active ? pColor.soft : theme.surfaceAlt,
                         borderColor: active ? pColor.main : theme.border,

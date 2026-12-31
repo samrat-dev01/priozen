@@ -21,6 +21,7 @@ import { getActiveFilterCount } from '../utils/taskHelpers';
 import { GlassSurface } from './GlassSurface';
 import { GlassInput } from './GlassInput';
 import { animateNextLayout } from '../utils/motion';
+import { useResponsive } from '../utils/responsive';
 import { FONT_FAMILY } from '../theme/typography';
 
 interface Props {
@@ -40,8 +41,10 @@ const QUICK_PRIORITIES: Priority[] = ['urgent', 'high', 'medium', 'low'];
 
 export function FilterBar({ onOpenFilterSheet }: Props) {
   const { theme, filters, settings, setFilters, resetFilters, updateSettings } = useTodos();
+  const { gutter, isCompact: isSmallScreen } = useResponsive();
   const extraCount = getActiveFilterCount(filters);
   const isCompact = settings.taskViewMode === 'compact';
+  const btnSize = isSmallScreen ? 38 : 42;
 
   const toggleViewMode = () => {
     animateNextLayout();
@@ -71,14 +74,14 @@ export function FilterBar({ onOpenFilterSheet }: Props) {
   return (
     <View style={styles.wrapper}>
       {/* Glass search + Filters button */}
-      <View style={styles.searchRow}>
+      <View style={[styles.searchRow, { paddingHorizontal: gutter, gap: isSmallScreen ? 6 : 8 }]}>
         <GlassInput
           value={filters.query}
           onChangeText={(text) => setFilters((prev) => ({ ...prev, query: text }))}
-          placeholder="Search tasks, notes, tags..."
+          placeholder={isSmallScreen ? 'Search tasks...' : 'Search tasks, notes, tags...'}
           returnKeyType="search"
           borderRadius={22}
-          containerStyle={{ flex: 1 }}
+          containerStyle={{ flex: 1, minHeight: btnSize }}
           leftSlot={(focused) => (
             <Ionicons
               name="search"
@@ -104,13 +107,13 @@ export function FilterBar({ onOpenFilterSheet }: Props) {
         >
           <GlassSurface
             variant={isCompact ? 'tinted' : 'regular'}
-            borderRadius={21}
-            style={styles.filterGlass}
+            borderRadius={btnSize / 2}
+            style={{ width: btnSize, height: btnSize }}
             contentStyle={styles.filterInner}
           >
             <Ionicons
               name={isCompact ? 'reorder-three-outline' : 'albums-outline'}
-              size={19}
+              size={isSmallScreen ? 17 : 19}
               color={isCompact ? '#FFFFFF' : theme.textSecondary}
             />
           </GlassSurface>
@@ -119,13 +122,13 @@ export function FilterBar({ onOpenFilterSheet }: Props) {
         <Pressable onPress={onOpenFilterSheet} accessibilityLabel="Open filters and sorting">
           <GlassSurface
             variant={extraCount > 0 ? 'tinted' : 'regular'}
-            borderRadius={21}
-            style={styles.filterGlass}
+            borderRadius={btnSize / 2}
+            style={{ width: btnSize, height: btnSize }}
             contentStyle={styles.filterInner}
           >
             <Ionicons
               name="options-outline"
-              size={19}
+              size={isSmallScreen ? 17 : 19}
               color={extraCount > 0 ? '#FFFFFF' : theme.textSecondary}
             />
             {extraCount > 0 ? (
@@ -141,7 +144,7 @@ export function FilterBar({ onOpenFilterSheet }: Props) {
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.chipsScroll}
+        contentContainerStyle={[styles.chipsScroll, { paddingHorizontal: gutter }]}
       >
         {STATUS_CHIPS.map((chip) => {
           const active = filters.status === chip.id;

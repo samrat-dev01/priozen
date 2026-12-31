@@ -22,6 +22,7 @@ import { QuickAddBar } from '../components/QuickAddBar';
 import { TaskCard } from '../components/TaskCard';
 import { GlassSurface } from '../components/GlassSurface';
 import { AnimatedProgressBar, FadeInItem } from '../components/Motion';
+import { useResponsive } from '../utils/responsive';
 import { FONT_FAMILY } from '../theme/typography';
 
 const LOGO_IMAGE = require('../../assets/priozen-logo.jpg');
@@ -40,6 +41,7 @@ export function TasksScreen() {
     clearCompleted,
   } = useTodos();
   const insets = useSafeAreaInsets();
+  const { gutter, isCompact, dockClearance, fs } = useResponsive();
   const [filterSheetOpen, setFilterSheetOpen] = useState(false);
 
   const stats = useMemo(() => computeTaskStats(todos), [todos]);
@@ -71,30 +73,48 @@ export function TasksScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 12) + 104 }}
+        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 12) + dockClearance }}
         keyboardShouldPersistTaps="handled"
       >
         {/* iOS 26 Liquid Glass Hero Header */}
-        <View style={styles.headerWrap}>
-          <GlassSurface variant="regular" borderRadius={28} contentStyle={styles.headerCardInner}>
+        <View style={[styles.headerWrap, { paddingHorizontal: gutter }]}>
+          <GlassSurface
+            variant="regular"
+            borderRadius={isCompact ? 24 : 28}
+            contentStyle={[
+              styles.headerCardInner,
+              isCompact && { paddingHorizontal: 13, paddingTop: 13, paddingBottom: 12 },
+            ]}
+          >
             <View style={styles.headerRow}>
               <View style={{ flex: 1 }}>
                 <View style={styles.brandRow}>
                   <Image source={LOGO_IMAGE} style={styles.logoImg} resizeMode="cover" />
                   <Text style={[styles.brandText, { color: theme.primary }]}>PRIOZEN</Text>
                 </View>
-                <Text style={[styles.greeting, { color: theme.text }]}>{getGreeting()}</Text>
-                <Text style={[styles.dateText, { color: theme.textSecondary }]}>
+                <Text
+                  style={[styles.greeting, { color: theme.text, fontSize: fs(28, 22) }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                >
+                  {getGreeting()}
+                </Text>
+                <Text style={[styles.dateText, { color: theme.textSecondary, fontSize: fs(13.5, 12) }]}>
                   {todayFormatted}
                 </Text>
               </View>
 
               <GlassSurface
                 variant="subtle"
-                borderRadius={20}
-                contentStyle={styles.progressBadgeInner}
+                borderRadius={isCompact ? 16 : 20}
+                contentStyle={[
+                  styles.progressBadgeInner,
+                  isCompact && { width: 54, height: 54 },
+                ]}
               >
-                <Text style={[styles.progressPercent, { color: theme.primary }]}>
+                <Text
+                  style={[styles.progressPercent, { color: theme.primary, fontSize: fs(18, 15) }]}
+                >
                   {stats.completionRate}%
                 </Text>
                 <Text style={[styles.progressSub, { color: theme.textMuted }]}>done</Text>
@@ -121,35 +141,49 @@ export function TasksScreen() {
         <QuickAddBar />
 
         {/* Tappable Liquid Glass stat tiles */}
-        <View style={styles.statsRow}>
+        <View style={[styles.statsRow, { paddingHorizontal: gutter, gap: isCompact ? 6 : 8 }]}>
           <Pressable onPress={() => applyQuickStatus('today')} style={{ flex: 1 }}>
             <GlassSurface
               variant={filters.status === 'today' ? 'strong' : 'regular'}
-              borderRadius={20}
+              borderRadius={isCompact ? 16 : 20}
               accentBorderColor={filters.status === 'today' ? theme.primary : undefined}
-              contentStyle={styles.statInner}
+              contentStyle={[styles.statInner, isCompact && { paddingVertical: 9 }]}
             >
-              <Text style={[styles.statValue, { color: theme.primary }]}>{stats.today}</Text>
-              <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Today</Text>
+              <Text style={[styles.statValue, { color: theme.primary, fontSize: fs(19, 16) }]}>
+                {stats.today}
+              </Text>
+              <Text
+                style={[styles.statLabel, { color: theme.textSecondary, fontSize: fs(11, 9.5) }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                Today
+              </Text>
             </GlassSurface>
           </Pressable>
 
           <Pressable onPress={() => applyQuickStatus('overdue')} style={{ flex: 1 }}>
             <GlassSurface
               variant={filters.status === 'overdue' ? 'strong' : 'regular'}
-              borderRadius={20}
+              borderRadius={isCompact ? 16 : 20}
               accentBorderColor={filters.status === 'overdue' ? theme.danger : undefined}
-              contentStyle={styles.statInner}
+              contentStyle={[styles.statInner, isCompact && { paddingVertical: 9 }]}
             >
               <Text
                 style={[
                   styles.statValue,
-                  { color: stats.overdue > 0 ? theme.danger : theme.text },
+                  { color: stats.overdue > 0 ? theme.danger : theme.text, fontSize: fs(19, 16) },
                 ]}
               >
                 {stats.overdue}
               </Text>
-              <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Overdue</Text>
+              <Text
+                style={[styles.statLabel, { color: theme.textSecondary, fontSize: fs(11, 9.5) }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                Overdue
+              </Text>
             </GlassSurface>
           </Pressable>
 
@@ -172,18 +206,29 @@ export function TasksScreen() {
                   ? 'strong'
                   : 'regular'
               }
-              borderRadius={20}
+              borderRadius={isCompact ? 16 : 20}
               accentBorderColor={
                 filters.priorities.length === 1 && filters.priorities[0] === 'urgent'
                   ? theme.priority.urgent.main
                   : undefined
               }
-              contentStyle={styles.statInner}
+              contentStyle={[styles.statInner, isCompact && { paddingVertical: 9 }]}
             >
-              <Text style={[styles.statValue, { color: theme.priority.urgent.main }]}>
+              <Text
+                style={[
+                  styles.statValue,
+                  { color: theme.priority.urgent.main, fontSize: fs(19, 16) },
+                ]}
+              >
                 {stats.urgentActive}
               </Text>
-              <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Urgent</Text>
+              <Text
+                style={[styles.statLabel, { color: theme.textSecondary, fontSize: fs(11, 9.5) }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                Urgent
+              </Text>
             </GlassSurface>
           </Pressable>
 
@@ -199,14 +244,20 @@ export function TasksScreen() {
           >
             <GlassSurface
               variant={filters.onlyWithReminder ? 'strong' : 'regular'}
-              borderRadius={20}
+              borderRadius={isCompact ? 16 : 20}
               accentBorderColor={filters.onlyWithReminder ? theme.primary : undefined}
-              contentStyle={styles.statInner}
+              contentStyle={[styles.statInner, isCompact && { paddingVertical: 9 }]}
             >
-              <Text style={[styles.statValue, { color: theme.text }]}>
+              <Text style={[styles.statValue, { color: theme.text, fontSize: fs(19, 16) }]}>
                 {stats.withUpcomingReminder}
               </Text>
-              <Text style={[styles.statLabel, { color: theme.textSecondary }]}>Alerts</Text>
+              <Text
+                style={[styles.statLabel, { color: theme.textSecondary, fontSize: fs(11, 9.5) }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                Alerts
+              </Text>
             </GlassSurface>
           </Pressable>
         </View>
@@ -230,10 +281,19 @@ export function TasksScreen() {
         ) : null}
 
         {/* Grouped task sections */}
-        <View style={styles.listWrap}>
+        <View style={[styles.listWrap, { paddingHorizontal: gutter }]}>
           {sections.length === 0 ? (
-            <GlassSurface variant="regular" borderRadius={26} contentStyle={styles.emptyCardInner}>
-              <View style={styles.emptyArtWrap}>
+            <GlassSurface
+              variant="regular"
+              borderRadius={isCompact ? 22 : 26}
+              contentStyle={[styles.emptyCardInner, isCompact && { padding: 20 }]}
+            >
+              <View
+                style={[
+                  styles.emptyArtWrap,
+                  isCompact && { width: 96, height: 96, borderRadius: 22 },
+                ]}
+              >
                 <Image source={EMPTY_ILLUSTRATION} style={styles.emptyArt} resizeMode="cover" />
               </View>
               <Text style={[styles.emptyTitle, { color: theme.text }]}>

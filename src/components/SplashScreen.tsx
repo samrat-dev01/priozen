@@ -11,6 +11,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import { FONT_FAMILY } from '../theme/typography';
+import { useResponsive } from '../utils/responsive';
 
 const HERO_BANNER = require('../../assets/hero-banner.jpg');
 const LOGO_IMAGE = require('../../assets/priozen-logo.jpg');
@@ -25,6 +26,8 @@ interface Props {
  * Rendered outside the centered app frame so it always fills 100% of the viewport.
  */
 export function SplashScreen({ visible, onFinish }: Props) {
+  const { isCompact, isShort } = useResponsive();
+  const logoSize = isCompact || isShort ? 94 : 118;
   const opacity = useRef(new Animated.Value(1)).current;
   const exitScale = useRef(new Animated.Value(1)).current;
   const bgScale = useRef(new Animated.Value(1.06)).current;
@@ -162,7 +165,7 @@ export function SplashScreen({ visible, onFinish }: Props) {
 
       <View style={styles.scrim} />
 
-      <View style={styles.contentLayer}>
+      <View style={[styles.contentLayer, isShort && { paddingVertical: 40 }]}>
         <View style={styles.center}>
           <Animated.View
             style={[
@@ -173,7 +176,16 @@ export function SplashScreen({ visible, onFinish }: Props) {
               },
             ]}
           >
-            <View style={styles.logoFrame}>
+            <View
+              style={[
+                styles.logoFrame,
+                {
+                  width: logoSize,
+                  height: logoSize,
+                  borderRadius: Math.round(logoSize * 0.25),
+                },
+              ]}
+            >
               <Image source={LOGO_IMAGE} style={styles.logo} resizeMode="cover" />
             </View>
           </Animated.View>
@@ -187,8 +199,10 @@ export function SplashScreen({ visible, onFinish }: Props) {
               },
             ]}
           >
-            <Text style={styles.brand}>Priozen</Text>
-            <Text style={styles.tagline}>Clarity, priority & calm reminders</Text>
+            <Text style={[styles.brand, isCompact && { fontSize: 28 }]}>Priozen</Text>
+            <Text style={[styles.tagline, isCompact && { fontSize: 13.5, textAlign: 'center' }]}>
+              Clarity, priority & calm reminders
+            </Text>
           </Animated.View>
         </View>
 

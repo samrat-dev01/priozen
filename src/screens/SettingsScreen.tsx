@@ -21,6 +21,7 @@ import { sendTestRichNotification } from '../services/notifications';
 import { addMinutes } from '../utils/date';
 import { GlassSurface } from '../components/GlassSurface';
 import { GlassInput } from '../components/GlassInput';
+import { useResponsive } from '../utils/responsive';
 import { FONT_FAMILY } from '../theme/typography';
 
 const LOGO_IMAGE = require('../../assets/priozen-logo.jpg');
@@ -52,6 +53,7 @@ export function SettingsScreen() {
     triggerSplash,
   } = useTodos();
   const insets = useSafeAreaInsets();
+  const { gutter, cardPad, isCompact, dockClearance, fs } = useResponsive();
 
   const [newTagName, setNewTagName] = useState('');
   const [newTagColor, setNewTagColor] = useState(TAG_PALETTE[0]);
@@ -155,7 +157,10 @@ export function SettingsScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: Math.max(insets.bottom, 12) + 104 },
+          {
+            paddingHorizontal: gutter,
+            paddingBottom: Math.max(insets.bottom, 12) + dockClearance,
+          },
         ]}
       >
         <View style={styles.headerRow}>
@@ -163,15 +168,19 @@ export function SettingsScreen() {
             <Image source={LOGO_IMAGE} style={styles.settingsLogo} resizeMode="cover" />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.title, { color: theme.text }]}>Settings</Text>
-            <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
+            <Text style={[styles.title, { color: theme.text, fontSize: fs(28, 22) }]}>Settings</Text>
+            <Text style={[styles.subtitle, { color: theme.textSecondary, fontSize: fs(13.5, 12) }]}>
               Liquid Glass · Reminders · Tags
             </Text>
           </View>
         </View>
 
         {/* Notifications */}
-        <GlassSurface variant="regular" borderRadius={24} contentStyle={styles.cardInner}>
+        <GlassSurface
+          variant="regular"
+          borderRadius={24}
+          contentStyle={[styles.cardInner, { padding: cardPad }]}
+        >
           <View style={styles.rowBetween}>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={[styles.cardTitle, { color: theme.text }]}>Reminders & Alerts</Text>
@@ -580,10 +589,12 @@ const styles = StyleSheet.create({
   },
   chipRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
   },
   chip: {
     flex: 1,
+    minWidth: 48,
     paddingVertical: 8,
     borderRadius: 999,
     borderWidth: 1,
@@ -610,7 +621,7 @@ const styles = StyleSheet.create({
   themeText: {
     fontFamily: FONT_FAMILY.bold,
     letterSpacing: 0.4,
-    fontSize: 13,
+    fontSize: 12.5,
   },
   tagWrap: {
     flexDirection: 'row',
@@ -683,7 +694,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: FONT_FAMILY.medium,
     letterSpacing: 0.4,
-    fontSize: 14.5,
+    fontSize: 14,
   },
   devBadge: {
     paddingHorizontal: 7,
