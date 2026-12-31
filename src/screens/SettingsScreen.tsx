@@ -46,7 +46,8 @@ export function SettingsScreen() {
     addTag,
     deleteTag,
     clearCompleted,
-    resetDemoData,
+    loadDemoData,
+    clearAllTasks,
     showToast,
     triggerSplash,
   } = useTodos();
@@ -102,20 +103,39 @@ export function SettingsScreen() {
     setNewTagName('');
   };
 
-  const confirmReset = () => {
+  const confirmClearAll = () => {
     if (Platform.OS === 'web') {
       const ok =
         typeof window !== 'undefined' &&
-        window.confirm('Restore Sample Data?\nThis replaces your current tasks and tags with the Priozen sample list.');
-      if (ok) resetDemoData();
+        window.confirm('Clear all tasks?\nThis removes every task from your device.');
+      if (ok) clearAllTasks();
       return;
     }
     Alert.alert(
-      'Restore Sample Data?',
-      'This replaces your current tasks and tags with the starter Priozen sample list.',
+      'Clear all tasks?',
+      'This removes every task from your device.',
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Restore', style: 'destructive', onPress: () => resetDemoData() },
+        { text: 'Clear all', style: 'destructive', onPress: () => clearAllTasks() },
+      ],
+    );
+  };
+
+  const confirmLoadDemo = () => {
+    if (!__DEV__) return;
+    if (Platform.OS === 'web') {
+      const ok =
+        typeof window !== 'undefined' &&
+        window.confirm('Load demo data?\nThis replaces your current tasks with sample demo items.');
+      if (ok) loadDemoData();
+      return;
+    }
+    Alert.alert(
+      'Load demo data?',
+      'This replaces your current tasks with sample demo items for testing.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Load demo', onPress: () => loadDemoData() },
       ],
     );
   };
@@ -401,17 +421,39 @@ export function SettingsScreen() {
             <Ionicons name="chevron-forward" size={17} color={theme.textMuted} />
           </Pressable>
 
-          <Pressable onPress={triggerSplash} style={[styles.actionRow, { borderBottomColor: rowDivider }]}>
+          <Pressable
+            onPress={triggerSplash}
+            style={[styles.actionRow, !__DEV__ && { borderBottomWidth: 0 }, { borderBottomColor: rowDivider }]}
+          >
             <Ionicons name="play-circle-outline" size={19} color={theme.primary} />
             <Text style={[styles.actionRowText, { color: theme.text }]}>Preview splash screen</Text>
             <Ionicons name="chevron-forward" size={17} color={theme.textMuted} />
           </Pressable>
 
-          <Pressable onPress={confirmReset} style={[styles.actionRow, { borderBottomWidth: 0 }]}>
-            <Ionicons name="refresh-outline" size={19} color={theme.danger} />
-            <Text style={[styles.actionRowText, { color: theme.danger }]}>Restore sample tasks</Text>
-            <Ionicons name="chevron-forward" size={17} color={theme.danger} />
-          </Pressable>
+          {__DEV__ ? (
+            <>
+              <Pressable
+                onPress={confirmLoadDemo}
+                style={[styles.actionRow, { borderBottomColor: rowDivider }]}
+              >
+                <Ionicons name="flask-outline" size={19} color={theme.primary} />
+                <Text style={[styles.actionRowText, { color: theme.text }]}>Load demo data</Text>
+                <View style={[styles.devBadge, { backgroundColor: theme.primarySoft }]}>
+                  <Text style={[styles.devBadgeText, { color: theme.primary }]}>DEV</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={17} color={theme.textMuted} />
+              </Pressable>
+
+              <Pressable onPress={confirmClearAll} style={[styles.actionRow, { borderBottomWidth: 0 }]}>
+                <Ionicons name="trash-outline" size={19} color={theme.danger} />
+                <Text style={[styles.actionRowText, { color: theme.danger }]}>Clear all tasks</Text>
+                <View style={[styles.devBadge, { backgroundColor: theme.dangerSoft }]}>
+                  <Text style={[styles.devBadgeText, { color: theme.danger }]}>DEV</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={17} color={theme.danger} />
+              </Pressable>
+            </>
+          ) : null}
         </GlassSurface>
 
         <Text style={[styles.footerVersion, { color: theme.textMuted }]}>
@@ -642,6 +684,16 @@ const styles = StyleSheet.create({
     fontFamily: FONT_FAMILY.medium,
     letterSpacing: 0.4,
     fontSize: 14.5,
+  },
+  devBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
+  devBadgeText: {
+    fontFamily: FONT_FAMILY.bold,
+    letterSpacing: 0.4,
+    fontSize: 10,
   },
   footerVersion: {
     textAlign: 'center',

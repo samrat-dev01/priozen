@@ -7,6 +7,7 @@ const KEYS = {
   TAGS: '@priozen/tags_v1',
   SETTINGS: '@priozen/settings_v1',
   INITIALIZED: '@priozen/initialized_v1',
+  SEED_CLEARED_V2: '@priozen/seed_cleared_v2',
 };
 
 export interface PersistedState {
@@ -35,19 +36,22 @@ const LEGACY_TAG_COLORS: Record<string, string> = {
 
 export async function loadAppState(): Promise<PersistedState> {
   try {
-    const [initialized, todosRaw, tagsRaw, settingsRaw] = await AsyncStorage.multiGet([
+    const [initialized, seedCleared, todosRaw, tagsRaw, settingsRaw] = await AsyncStorage.multiGet([
       KEYS.INITIALIZED,
+      KEYS.SEED_CLEARED_V2,
       KEYS.TODOS,
       KEYS.TAGS,
       KEYS.SETTINGS,
     ]);
 
     if (!initialized[1]) {
-      const seedTodos = createSampleTodos();
+      // Fresh installs always start empty — sample data is strictly opt-in in __DEV__ mode.
+      const seedTodos: TodoItem[] = [];
       const seedTags = DEFAULT_TAGS;
       const seedSettings = DEFAULT_SETTINGS;
       await AsyncStorage.multiSet([
         [KEYS.INITIALIZED, 'true'],
+        [KEYS.SEED_CLEARED_V2, 'true'],
         [KEYS.TODOS, JSON.stringify(seedTodos)],
         [KEYS.TAGS, JSON.stringify(seedTags)],
         [KEYS.SETTINGS, JSON.stringify(seedSettings)],
@@ -55,7 +59,17 @@ export async function loadAppState(): Promise<PersistedState> {
       return { todos: seedTodos, tags: seedTags, settings: seedSettings };
     }
 
-    const todos: TodoItem[] = todosRaw[1] ? JSON.parse(todosRaw[1]) : [];
+    let todos: TodoItem[] = todosRaw[1] ? JSON.parse(todosRaw[1]) : [];
+
+    // One-time cleanup of auto-seeded sample tasks from earlier versions
+    if (!seedCleared[1]) {
+      todos = todos.filter((t) => !t.id.startsWith('todo_sample_'));
+      await AsyncStorage.multiSet([
+        [KEYS.SEED_CLEARED_V2, 'true'],
+        [KEYS.TODOS, JSON.stringify(todos)],
+      ]);
+    }
+
     const parsedTags: Tag[] = tagsRaw[1] ? JSON.parse(tagsRaw[1]) : DEFAULT_TAGS;
     const tags: Tag[] = parsedTags.map((tag) =>
       LEGACY_TAG_COLORS[tag.color] ? { ...tag, color: LEGACY_TAG_COLORS[tag.color] } : tag,
@@ -68,7 +82,7 @@ export async function loadAppState(): Promise<PersistedState> {
   } catch (err) {
     console.warn('Failed to load Priozen state from storage:', err);
     return {
-      todos: createSampleTodos(),
+      todos: [],
       tags: DEFAULT_TAGS,
       settings: DEFAULT_SETTINGS,
     };
@@ -99,15 +113,18 @@ export async function saveSettings(settings: AppSettings): Promise<void> {
   }
 }
 
-export async function resetAllData(): Promise<PersistedState> {
+export async function loadDemoSeedData(): Promise<Pick<PersistedState, 'todos' | 'tags'>> {
   const seedTodos = createSampleTodos();
   const seedTags = DEFAULT_TAGS;
-  const seedSettings = DEFAULT_SETTINGS;
   await AsyncStorage.multiSet([
     [KEYS.INITIALIZED, 'true'],
+    [KEYS.SEED_CLEARED_V2, 'true'],
     [KEYS.TODOS, JSON.stringify(seedTodos)],
     [KEYS.TAGS, JSON.stringify(seedTags)],
-    [KEYS.SETTINGS, JSON.stringify(seedSettings)],
   ]);
-  return { todos: seedTodos, tags: seedTags, settings: seedSettings };
+  return { todos: seedTodos, tags: seedTags };
+}
+
+export async function clearAllTodosStorage(): Promise<void> {
+  await AsyncStorage.setItem(KEYS.TODOS, JSON.stringify([]));
 }

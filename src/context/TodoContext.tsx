@@ -37,8 +37,9 @@ import {
   setupNotificationInfrastructure,
 } from '../services/notifications';
 import {
+  clearAllTodosStorage,
   loadAppState,
-  resetAllData,
+  loadDemoSeedData,
   saveSettings,
   saveTags,
   saveTodos,
@@ -95,7 +96,8 @@ interface TodoContextValue {
   updateSettings: (partial: Partial<AppSettings>) => void;
   refreshPermissionStatus: () => Promise<void>;
   enableNotifications: () => Promise<boolean>;
-  resetDemoData: () => Promise<void>;
+  loadDemoData: () => Promise<void>;
+  clearAllTasks: () => Promise<void>;
   showToast: (message: string, actionLabel?: string, onAction?: () => void) => void;
   dismissToast: () => void;
 }
@@ -607,15 +609,26 @@ export function TodoProvider({ children }: { children: React.ReactNode }) {
     setSettings((prev) => ({ ...prev, ...partial }));
   }, []);
 
-  const resetDemoData = useCallback(async () => {
+  const loadDemoData = useCallback(async () => {
+    if (!__DEV__) return;
     await Promise.all(todosRef.current.map((t) => cancelTaskNotification(t.notificationId)));
-    const fresh = await resetAllData();
+    const fresh = await loadDemoSeedData();
+    animateNextLayout();
     setTodos(fresh.todos);
     setTags(fresh.tags);
-    setSettings(fresh.settings);
     setFilters(DEFAULT_FILTER_STATE);
     haptic('success');
-    showToast('Sample tasks restored');
+    showToast('Demo data loaded');
+  }, [haptic, showToast]);
+
+  const clearAllTasks = useCallback(async () => {
+    await Promise.all(todosRef.current.map((t) => cancelTaskNotification(t.notificationId)));
+    await clearAllTodosStorage();
+    animateNextLayout();
+    setTodos([]);
+    setFilters(DEFAULT_FILTER_STATE);
+    haptic('medium');
+    showToast('All tasks cleared');
   }, [haptic, showToast]);
 
   // Handle interactive notification actions (Done / Snooze / Open Task)
@@ -703,7 +716,8 @@ export function TodoProvider({ children }: { children: React.ReactNode }) {
     updateSettings,
     refreshPermissionStatus,
     enableNotifications,
-    resetDemoData,
+    loadDemoData,
+    clearAllTasks,
     showToast,
     dismissToast,
   };
